@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="claude:viewport-fit-sides" content="cover">
+  <title>Gies Pathfinder Proposal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ===== DESIGN TOKENS ===== */
+    :root {
+      /* Layout */
+      --space-unit: 8px;
+      --radius-sm: 6px;
+      --radius-md: 12px;
+      --radius-lg: 18px;
+      --radius-xl: 24px;
+      --max-width: 900px;
+
+      /* Light Theme (Gies/UIUC inspired) */
+      --bg: #FAFAF8;
+      --bg-elevated: #FFFFFF;
+      --bg-muted: #F0EEE8;
+      --fg: #1A1A16;
+      --fg-muted: #5A5A4E;
+      --fg-subtle: #8A8A7E;
+      --accent: #E84D1A;      /* Illinois Orange */
+      --accent-soft: #FFF2ED;
+      --accent-hover: #D03D12;
+      --secondary: #003B6F;   /* Illinois Blue */
+      --secondary-soft: #E8F1F8;
+      --border: #E0DDD0;
+      --border-strong: #C8C4B0;
+      --success: #2D8A3E;
+      --success-soft: #E8F5EA;
+      --warning: #C47600;
+      --warning-soft: #FFF7E0;
+      --shadow-sm: 0 1px 2px rgba(26,26,22,0.04);
+      --shadow-md: 0 4px 12px rgba(26,26,22,0.06);
+      --shadow-lg: 0 12px 32px rgba(26,26,22,0.08);
+      --shadow-xl: 0 20px 48px rgba(26,26,22,0.10);
+
+      /* Type Scale */
+      --text-xs: 0.7rem;
+      --text-sm: 0.8125rem;
+      --text-base: 0.9375rem;
+      --text-lg: 1.125rem;
+      --text-xl: 1.375rem;
+      --text-2xl: 1.75rem;
+      --text-3xl: 2.25rem;
+      --text-4xl: 3rem;
+
+      /* Transitions */
+      --transition-fast: 120ms ease;
+      --transition-base: 200ms ease;
+      --transition-slow: 320ms ease;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #141412;
+        --bg-elevated: #1C1C18;
+        --bg-muted: #242420;
+        --fg: #F0EEE8;
+        --fg-muted: #A8A494;
+        --fg-subtle: #7A7668;
+        --accent: #F06B3D;
+        --accent-soft: #3D261A;
+        --accent-hover: #FF8555;
+        --secondary: #5AA3E0;
+        --secondary-soft: #1A2D3D;
+        --border: #34342C;
+        --border-strong: #4A4638;
+        --success: #5BD66A;
+        --success-soft: #1A3D1F;
+        --warning: #E8A838;
+        --warning-soft: #3D3310;
+        --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+        --shadow-md: 0 4px 12px rgba(0,0,0,0.25);
+        --shadow-lg: 0 12px 32px rgba(0,0,0,0.3);
+        --shadow-xl: 0 20px 48px rgba(0,0,0,0.35);
+        color-scheme: dark;
+      }
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #141412;
+      --bg-elevated: #1C1C18;
+      --bg-muted: #242420;
+      --fg: #F0EEE8;
+      --fg-muted: #A8A494;
+      --fg-subtle: #7A7668;
+      --accent: #F06B3D;
+      --accent-soft: #3D261A;
+      --accent-hover: #FF8555;
+      --secondary: #5AA3E0;
+      --secondary-soft: #1A2D3D;
+      --border: #34342C;
+      --border-strong: #4A4638;
+      --success: #5BD66A;
+      --success-soft: #1A3D1F;
+      --warning: #E8A838;
+      --warning-soft: #3D3310;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.2);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.25);
+      --shadow-lg: 0 12px 32px rgba(0,0,0,0.3);
+      --shadow-xl: 0 20px 48px rgba(0,0,0,0.35);
+      color-scheme: dark;
+    }
+
+    /* ===== RESET & BASE ===== */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, sans-serif;
+      font-size: var(--text-base);
+      line-height: 1.65;
+      color: var(--fg);
+      background: var(--bg);
+      padding: env(safe-area-inset-top, 0) max(16px, env(safe-area-inset-right, 0)) env(safe-area-inset-bottom, 0) max(16px, env(safe-area-inset-left, 0));
+      min-height: 100vh;
+    }
+
+    /* Safe area top bar */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0 0 auto;
+      height: env(safe-area-inset-top, 0);
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    h1, h2, h3, h4, h5, h6 {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--fg);
+      margin: 0;
+      text-wrap: balance;
+    }
+
+    h1 { font-size: var(--text-4xl); font-weight: 700; letter-spacing: -0.02em; }
+    h2 { font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.01em; }
+    h3 { font-size: var(--text-xl); font-weight: 600; }
+    h4 { font-size: var(--text-lg); font-weight: 500; }
+
+    p { margin: 0 0 1rem; }
+    p:last-child { margin-bottom: 0; }
+
+    a { color: var(--accent); text-decoration: none; transition: color var(--transition-fast); }
+    a:hover { color: var(--accent-hover); }
+
+    ul { margin: 0.5rem 0 1rem; padding-left: 1.25rem; }
+    li { margin: 0.35rem 0; line-height: 1.6; }
+
+    img { max-width: 100%; height: auto; display: block; }
+
+    /* ===== LAYOUT ===== */
+    .page {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      padding: calc(var(--space-unit) * 6) var(--space-unit);
+    }
+
+    .section { margin-bottom: calc(var(--space-unit) * 8); }
+    .section:last-child { margin-bottom: calc(var(--space-unit) * 4); }
+
+    /* ===== COMPONENTS ===== */
+
+    /* Header */
+    .header {
+      text-align: center;
+      padding: calc(var(--space-unit) * 4) 0 calc(var(--space-unit) * 2);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: calc(var(--space-unit) * 4);
+    }
+
+    .header-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-unit);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: calc(var(--space-unit) * 0.5) var(--space-unit);
+      border-radius: 999px;
+      margin-bottom: var(--space-unit);
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+
+    .header-title { margin: 0 0 var(--space-unit); }
+    .header-subtitle {
+      font-size: var(--text-lg);
+      color: var(--fg-muted);
+      font-weight: 400;
+      max-width: 60ch;
+      margin: 0 auto calc(var(--space-unit) * 2);
+    }
+
+    .header-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: calc(var(--space-unit) * 2);
+      font-size: var(--text-sm);
+      color: var(--fg-subtle);
+    }
+
+    .meta-item { display: flex; align-items: center; gap: calc(var(--space-unit) * 0.5); }
+    .meta-item strong { color: var(--fg); font-weight: 500; }
+
+    /* Card */
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: calc(var(--space-unit) * 4);
+      box-shadow: var(--shadow-sm);
+      transition: box-shadow var(--transition-base), border-color var(--transition-base);
+    }
+
+    .card:hover { box-shadow: var(--shadow-md); border-color: var(--border-strong); }
+
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: var(--space-unit);
+      margin-bottom: calc(var(--space-unit) * 3);
+      flex-wrap: wrap;
+    }
+
+    .card-icon {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+    }
+
+    .card-icon--accent { background: var(--accent-soft); color: var(--accent); }
+    .card-icon--secondary { background: var(--secondary-soft); color: var(--secondary); }
+    .card-icon--success { background: var(--success-soft); color: var(--success); }
+    .card-icon--warning { background: var(--warning-soft); color: var(--warning); }
+
+    .card-title-group { flex: 1; min-width: 120px; }
+    .card-title { font-size: var(--text-xl); margin-bottom: calc(var(--space-unit) * 0.25); }
+    .card-subtitle { color: var(--fg-muted); font-size: var(--text-sm); }
+
+    /* Expandable Card */
+    .card-expandable { overflow: hidden; }
+    .card-expandable .card-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height var(--transition-slow), opacity var(--transition-base), margin-top var(--transition-base);
+      opacity: 0;
+      margin-top: calc(var(--space-unit) * -2);
+    }
+    .card-expandable.open .card-content {
+      max-height: 2000px;
+      opacity: 1;
+      margin-top: 0;
+    }
+    .card-expandable.open .expand-btn { transform: rotate(180deg); }
+
+    .expand-btn {
+      flex-shrink: 0;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all var(--transition-fast);
+    }
+    .expand-btn:hover { background: var(--bg-muted); color: var(--fg); border-color: var(--border-strong); }
+    .expand-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .expand-btn svg { transition: transform var(--transition-base); }
+
+    /* Deliverable Cards Grid */
+    .deliverables-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: var(--space-unit);
+      margin-top: calc(var(--space-unit) * 2);
+    }
+
+    .deliverable-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: calc(var(--space-unit) * 3);
+      transition: all var(--transition-base);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .deliverable-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transform-origin: left;
+      transition: transform var(--transition-base);
+    }
+    .deliverable-card:hover::before { transform: scaleX(1); }
+    .deliverable-card:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+
+    .deliverable-number {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--accent);
+      opacity: 0.15;
+      line-height: 1;
+      margin-bottom: var(--space-unit);
+    }
+    .deliverable-title { font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--space-unit); }
+    .deliverable-desc { font-size: var(--text-sm); color: var(--fg-muted); line-height: 1.6; }
+
+    /* Timeline */
+    .timeline {
+      position: relative;
+      padding-left: calc(var(--space-unit) * 4);
+      margin-top: calc(var(--space-unit) * 2);
+    }
+
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: calc(var(--space-unit) * 1.5);
+      top: 0; bottom: 0;
+      width: 2px;
+      background: linear-gradient(to bottom, var(--accent), var(--secondary));
+      border-radius: 1px;
+    }
+
+    .timeline-item {
+      position: relative;
+      padding-bottom: calc(var(--space-unit) * 4);
+    }
+    .timeline-item:last-child { padding-bottom: 0; }
+
+    .timeline-marker {
+      position: absolute;
+      left: calc(var(--space-unit) * -3.75);
+      top: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--bg-elevated);
+      border: 3px solid var(--accent);
+      box-shadow: var(--shadow-sm);
+      z-index: 1;
+      transition: all var(--transition-base);
+    }
+
+    .timeline-item.current .timeline-marker { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .timeline-item.complete .timeline-marker { background: var(--accent); border-color: var(--accent); }
+    .timeline-item.future .timeline-marker { border-color: var(--border-strong); }
+
+    .timeline-date {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: var(--text-sm);
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: calc(var(--space-unit) * 0.5);
+    }
+    .timeline-label { font-weight: 500; margin-bottom: calc(var(--space-unit) * 0.25); }
+    .timeline-desc { font-size: var(--text-sm); color: var(--fg-muted); }
+
+    /* Pill/Badge */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: var(--text-xs);
+      font-weight: 500;
+      padding: calc(var(--space-unit) * 0.375) var(--space-unit);
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+    }
+    .pill--accent { background: var(--accent-soft); color: var(--accent); }
+    .pill--secondary { background: var(--secondary-soft); color: var(--secondary); }
+    .pill--success { background: var(--success-soft); color: var(--success); }
+    .pill--warning { background: var(--warning-soft); color: var(--warning); }
+    .pill--muted { background: var(--bg-muted); color: var(--fg-muted); }
+
+    /* Stat Tile */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: var(--space-unit);
+      margin-top: calc(var(--space-unit) * 2);
+    }
+    .stat-tile {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: calc(var(--space-unit) * 3);
+      text-align: center;
+      transition: all var(--transition-base);
+    }
+    .stat-tile:hover { box-shadow: var(--shadow-md); }
+    .stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: var(--text-3xl);
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1.1;
+    }
+    .stat-label { font-size: var(--text-sm); color: var(--fg-muted); margin-top: calc(var(--space-unit) * 0.5); }
+
+    /* Partner Chips */
+    .partner-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-unit);
+      margin-top: calc(var(--space-unit) * 2);
+    }
+    .partner-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: calc(var(--space-unit) * 0.5);
+      padding: calc(var(--space-unit) * 0.75) var(--space-unit);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--fg);
+      transition: all var(--transition-fast);
+    }
+    .partner-chip:hover { border-color: var(--accent); color: var(--accent); box-shadow: var(--shadow-sm); }
+    .partner-chip svg { color: var(--fg-subtle); }
+
+    /* Two Column Layout */
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: calc(var(--space-unit) * 3);
+    }
+    @media (min-width: 700px) {
+      .two-col { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Theme Toggle */
+    .theme-toggle {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0) + var(--space-unit) * 2);
+      right: max(16px, env(safe-area-inset-right, 0));
+      z-index: 100;
+      width: 44px;
+      height: 44px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      transition: all var(--transition-fast);
+    }
+    .theme-toggle:hover { box-shadow: var(--shadow-lg); transform: scale(1.05); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .theme-toggle svg { width: 20px; height: 20px; color: var(--fg); transition: opacity var(--transition-fast), transform var(--transition-fast); }
+    .theme-toggle .icon-sun { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-moon { display: none; }
+    :root[data-theme="dark"] .theme-toggle .icon-sun { display: block; }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) .theme-toggle .icon-moon { display: none; }
+      :root:not([data-theme="light"]) .theme-toggle .icon-sun { display: block; }
+    }
+
+    /* Progress Bar */
+    .progress-bar {
+      height: 6px;
+      background: var(--bg-muted);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: calc(var(--space-unit) * 2);
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--secondary));
+      border-radius: 3px;
+      transition: width var(--transition-slow);
+    }
+
+    /* Divider */
+    .divider {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--border), transparent);
+      margin: calc(var(--space-unit) * 4) 0;
+    }
+
+    /* Footnote */
+    .footnote {
+      text-align: center;
+      padding-top: calc(var(--space-unit) * 4);
+      border-top: 1px solid var(--border);
+      font-size: var(--text-sm);
+      color: var(--fg-subtle);
+    }
+
+    /* Animations */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-in { animation: fadeUp 0.6s ease forwards; opacity: 0; }
+    .delay-1 { animation-delay: 0.05s; }
+    .delay-2 { animation-delay: 0.1s; }
+    .delay-3 { animation-delay: 0.15s; }
+    .delay-4 { animation-delay: 0.2s; }
+    .delay-5 { animation-delay: 0.25s; }
+    .delay-6 { animation-delay: 0.3s; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
+    /* Focus visible */
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    /* Selection */
+    ::selection { background: var(--accent-soft); color: var(--accent); }
+    :root[data-theme="dark"] ::selection { background: var(--accent); color: var(--bg); }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) ::selection { background: var(--accent); color: var(--bg); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Theme Toggle -->
+  <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme" title="Toggle dark/light mode">
+    <svg class="icon-moon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+    <svg class="icon-sun" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+  </button>
+
+  <main class="page">
+    <!-- Header -->
+    <header class="header animate-in">
+      <div class="header-badge">
+        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon></svg>
+        BUS 401 — Purpose Project Proposal
+      </div>
+      <h1 class="header-title">Gies Pathfinder</h1>
+      <p class="header-subtitle">Interactive Decision-Support System for Gies College of Business Students</p>
+      <div class="header-meta">
+        <div class="meta-item"><strong>Rian Patel</strong> — Product Lead</div>
+        <div class="meta-item"><strong>Gies College of Business</strong> — University of Illinois Urbana-Champaign</div>
+        <div class="meta-item"><strong>6-Week Sprint</strong> — Oct 4 → Nov 22, 2025</div>
+      </div>
+    </header>
+
+    <!-- WHO Section -->
+    <section class="section animate-in delay-1">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon card-icon--accent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">WHO — Organization & Need</h2>
+            <p class="card-subtitle">First-year & sophomore students in Gies College of Business</p>
+          </div>
+        </div>
+        <div class="card-content">
+          <ul>
+            <li><strong>Pain point:</strong> 10+ concentrations with no structured way to compare fit</li>
+            <li><strong>Result:</strong> Anxiety-driven decisions → frequent major changes, wasted credits</li>
+            <li><strong>Advising gap:</strong> Limited bandwidth; generic PDFs/workshops don't scale</li>
+          </ul>
+        </div>
+        <button class="expand-btn" aria-expanded="true" aria-controls="who-content" data-target="who">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+      </div>
+    </section>
+
+    <!-- WHAT Section -->
+    <section class="section animate-in delay-2">
+      <div class="card card-expandable open" id="what-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><line x1="9" y1="9" x2="15" y2="15"></line><line x1="15" y1="9" x2="9" y2="15"></line></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">WHAT — Project & Deliverables</h2>
+            <p class="card-subtitle">Gies Pathfinder: web-based decision-support system (MVP in 6 weeks)</p>
+          </div>
+          <button class="expand-btn" aria-expanded="true" aria-controls="what-content" data-target="what">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="what-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+          <div class="deliverables-grid">
+            <article class="deliverable-card">
+              <div class="deliverable-number">01</div>
+              <h3 class="deliverable-title">Self-Assessment</h3>
+              <p class="deliverable-desc">Values, interests, skills → instant visual profile with personalized insights</p>
+            </article>
+            <article class="deliverable-card">
+              <div class="deliverable-number">02</div>
+              <h3 class="deliverable-title">Major Explorer</h3>
+              <p class="deliverable-desc">Filterable, side-by-side comparison of all Gies concentrations</p>
+            </article>
+            <article class="deliverable-card">
+              <div class="deliverable-number">03</div>
+              <h3 class="deliverable-title">Career Mapper</h3>
+              <p class="deliverable-desc">Real alumni outcomes, course sequences, LinkedIn links for coffee chats</p>
+            </article>
+            <article class="deliverable-card">
+              <div class="deliverable-number">04</div>
+              <h3 class="deliverable-title">Action Plan</h3>
+              <p class="deliverable-desc">Personalized semester-by-semester roadmap, exports to Calendar</p>
+            </article>
+            <article class="deliverable-card">
+              <div class="deliverable-number">05</div>
+              <h3 class="deliverable-title">Advisor Dashboard <span class="pill pill--muted">v2</span></h3>
+              <p class="deliverable-desc">Aggregated anonymized trends for advising office (post-MVP)</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY Section -->
+    <section class="section animate-in delay-3">
+      <div class="card card-expandable open" id="why-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">WHY — Purpose & Strengths</h2>
+            <p class="card-subtitle">Core motivation and unique advantages</p>
+          </div>
+          <button class="expand-btn" aria-expanded="true" aria-controls="why-content" data-target="why">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="why-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+          <blockquote style="border-left: 3px solid var(--accent); padding-left: calc(var(--space-unit) * 3); margin: 0 0 calc(var(--space-unit) * 3); font-style: italic; color: var(--fg-muted); font-size: var(--text-lg); line-height: 1.5;">
+            "Use my strength of listening, solving problems, and giving advice to help people make better decisions and feel confident in what they are doing."
+          </blockquote>
+          <div class="two-col">
+            <div>
+              <h4 style="margin-bottom: var(--space-unit);">Strengths</h4>
+              <ul>
+                <li>Listening & empathetic advising</li>
+                <li>Problem-solving mindset</li>
+                <li>2 years as peer mentor</li>
+              </ul>
+            </div>
+            <div>
+              <h4 style="margin-bottom: var(--space-unit);">Business Skills Applied</h4>
+              <ul>
+                <li>Product thinking & user research</li>
+                <li>Data-driven design decisions</li>
+                <li>Stakeholder management</li>
+              </ul>
+            </div>
+          </div>
+          <p style="margin-top: calc(var(--space-unit) * 2);"><strong>Impact:</strong> Scalable tool replacing anxiety with structured confidence</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRESS Section -->
+    <section class="section animate-in delay-4">
+      <div class="card card-expandable open" id="progress-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--warning">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">PROGRESS — Done & Next</h2>
+            <p class="card-subtitle">Validated problem, locked purpose, defined scope</p>
+          </div>
+          <button class="expand-btn" aria-expanded="true" aria-controls="progress-content" data-target="progress">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="progress-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+          <div class="two-col">
+            <div>
+              <h4 style="margin-bottom: var(--space-unit); color: var(--success);">✓ Completed</h4>
+              <ul>
+                <li>Problem validated (peer mentor experience)</li>
+                <li>Purpose statement locked</li>
+                <li>Scope defined & MVP boundaries set</li>
+                <li>Tech stack selected (Next.js/Supabase/Vercel)</li>
+                <li>Repository initialized</li>
+              </ul>
+            </div>
+            <div>
+              <h4 style="margin-bottom: var(--space-unit); color: var(--accent);">→ Up Next</h4>
+              <ul>
+                <li><strong>Week 1:</strong> Surveys + focus groups (20+), advising material audit</li>
+                <li><strong>Week 2:</strong> IA, user flows, wireframes, component library</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCOPE & TIMELINE Side by Side -->
+    <section class="section animate-in delay-5">
+      <div class="two-col">
+        <div class="card card-expandable open" id="scope-card">
+          <div class="card-header">
+            <div class="card-icon card-icon--accent">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+            </div>
+            <div class="card-title-group">
+              <h2 class="card-title">SCOPE — 20 hrs Total</h2>
+              <p class="card-subtitle">Time allocation across workstreams</p>
+            </div>
+            <button class="expand-btn" aria-expanded="true" aria-controls="scope-content" data-target="scope">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+          </div>
+          <div class="card-content" id="scope-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+            <ul style="margin: 0; padding-left: 1.25rem;">
+              <li><strong>Research & requirements</strong> <span style="float: right; color: var(--fg-muted);">3 hrs</span></li>
+              <li><strong>IA, wireframes, user flows</strong> <span style="float: right; color: var(--fg-muted);">3 hrs</span></li>
+              <li><strong>Build: frontend + backend + auth</strong> <span style="float: right; color: var(--fg-muted);">6 hrs</span></li>
+              <li><strong>Content: majors, courses, alumni, assessments</strong> <span style="float: right; color: var(--fg-muted);">3 hrs</span></li>
+              <li><strong>User testing (5–10) + iterate</strong> <span style="float: right; color: var(--fg-muted);">2 hrs</span></li>
+              <li><strong>Deploy, document, handoff</strong> <span style="float: right; color: var(--fg-muted);">2 hrs</span></li>
+              <li><strong>Reflect & document</strong> <span style="float: right; color: var(--fg-muted);">1 hr</span></li>
+            </ul>
+            <div class="progress-bar" style="margin-top: calc(var(--space-unit) * 3);">
+              <div class="progress-fill" style="width: 30%;" data-progress="30%"></div>
+            </div>
+            <p style="font-size: var(--text-sm); color: var(--fg-subtle); text-align: right; margin-top: var(--space-unit);">~30% allocated to research & design</p>
+          </div>
+        </div>
+
+        <div class="card card-expandable open" id="timeline-card">
+          <div class="card-header">
+            <div class="card-icon card-icon--secondary">
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+            </div>
+            <div class="card-title-group">
+              <h2 class="card-title">TIMELINE — 6-Week Sprint</h2>
+              <p class="card-subtitle">Key milestones and deliverable dates</p>
+            </div>
+            <button class="expand-btn" aria-expanded="true" aria-controls="timeline-content" data-target="timeline">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+          </div>
+          <div class="card-content" id="timeline-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+            <div class="timeline">
+              <div class="timeline-item complete">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Oct 4</div>
+                <div class="timeline-label">Research complete</div>
+                <div class="timeline-desc">Surveys, focus groups, advising audit finalized</div>
+              </div>
+              <div class="timeline-item complete">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Oct 11</div>
+                <div class="timeline-label">Wireframes + tech setup</div>
+                <div class="timeline-desc">IA, user flows, component library, repo ready</div>
+              </div>
+              <div class="timeline-item current">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Oct 18</div>
+                <div class="timeline-label">Assessment + Explorer live</div>
+                <div class="timeline-desc">Self-assessment & Major Explorer functional</div>
+              </div>
+              <div class="timeline-item future">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Oct 25</div>
+                <div class="timeline-label">Career Mapper + Action Plan</div>
+                <div class="timeline-desc">Alumni outcomes, course sequences, roadmap builder</div>
+              </div>
+              <div class="timeline-item future">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Nov 1</div>
+                <div class="timeline-label">Dashboard + content loaded</div>
+                <div class="timeline-desc">Advisor dashboard (v2), all major content populated</div>
+              </div>
+              <div class="timeline-item future">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Nov 8</div>
+                <div class="timeline-label">User test, polish, deploy</div>
+                <div class="timeline-desc">Usability sessions, bug fixes, production deploy</div>
+              </div>
+              <div class="timeline-item future">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Nov 22</div>
+                <div class="timeline-label">Handoff, docs, reflection</div>
+                <div class="timeline-desc">Documentation, stakeholder handoff, retrospective</div>
+              </div>
+              <div class="timeline-item future">
+                <div class="timeline-marker"></div>
+                <div class="timeline-date">Post</div>
+                <div class="timeline-label">Buffer / enhancements</div>
+                <div class="timeline-desc">Iteration based on real usage data</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TECH Stack -->
+    <section class="section animate-in delay-6">
+      <div class="card card-expandable open" id="tech-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--accent">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">TECH — Stack</h2>
+            <p class="card-subtitle">Modern, scalable, developer-friendly</p>
+          </div>
+          <button class="expand-btn" aria-expanded="true" aria-controls="tech-content" data-target="tech">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="tech-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-unit);">
+            <span class="pill pill--accent">Next.js 14+</span>
+            <span class="pill pill--secondary">TypeScript</span>
+            <span class="pill pill--muted">Tailwind CSS</span>
+            <span class="pill pill--success">Supabase (Auth + DB)</span>
+            <span class="pill pill--warning">Vercel</span>
+          </div>
+          <p style="margin-top: calc(var(--space-unit) * 2); font-size: var(--text-sm); color: var(--fg-muted);">
+            Type-safe full-stack framework with edge deployment, built-in auth, and real-time database.
+            Chosen for rapid iteration, zero-config scaling, and excellent DX.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- HELP Section -->
+    <section class="section animate-in delay-5">
+      <div class="card card-expandable" id="help-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--warning">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">HELP — Challenges, Questions, Advice</h2>
+            <p class="card-subtitle">Risks, contingencies, and growth group asks</p>
+          </div>
+          <button class="expand-btn" aria-expanded="false" aria-controls="help-content" data-target="help">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="help-content">
+          <h4 style="margin-bottom: var(--space-unit); color: var(--accent);">Challenges & Contingencies</h4>
+          <ul>
+            <li><strong>Low survey turnout:</strong> Advising data + synthetic personas + 5–10 deep interviews</li>
+            <li><strong>Scope creep:</strong> Strict MVP: Assessment → Explorer → Plan. Dashboard = v2</li>
+            <li><strong>Data drift (reqs change):</strong> CMS for advising — no-code updates</li>
+            <li><strong>Adoption friction:</strong> Canvas embed + QR codes + orientation push from Day 1</li>
+          </ul>
+
+          <h4 style="margin: calc(var(--space-unit) * 3) 0 var(--space-unit); color: var(--accent);">Questions for Growth Group</h4>
+          <ol style="padding-left: 1.25rem;">
+            <li><strong>Ask:</strong> Recruiting testers — Best way to get 5–10 genuine first-years for 15-min usability sessions?</li>
+            <li><strong>Ask:</strong> Canvas integration — Who in Gies IT owns LTI/embed process? Approval timeline?</li>
+            <li><strong>Advice:</strong> Prioritization — If time runs short, cut Dashboard or cut Career Mapper alumni links?</li>
+            <li><strong>Advice:</strong> Messaging — How to pitch to skeptical first-years without sounding like "another tool"?</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <!-- SUCCESS METRICS -->
+    <section class="section animate-in delay-6">
+      <div class="card card-expandable open" id="metrics-card">
+        <div class="card-header">
+          <div class="card-icon card-icon--success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">SUCCESS METRICS</h2>
+            <p class="card-subtitle">Pilot targets (Nov–Dec 2025)</p>
+          </div>
+          <button class="expand-btn" aria-expanded="true" aria-controls="metrics-content" data-target="metrics">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+          </button>
+        </div>
+        <div class="card-content" id="metrics-content" style="max-height: 2000px; opacity: 1; margin-top: 0;">
+          <div class="stats-grid">
+            <div class="stat-tile">
+              <div class="stat-value">50+</div>
+              <div class="stat-label">Students in pilot</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-value">≥80%</div>
+              <div class="stat-label">Report increased clarity & confidence</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-value">3</div>
+              <div class="stat-label">Access paths live</div>
+            </div>
+            <div class="stat-tile">
+              <div class="stat-value">1</div>
+              <div class="stat-label">Advising office maintaining via CMS</div>
+            </div>
+          </div>
+          <ul style="margin-top: calc(var(--space-unit) * 3);">
+            <li>Canvas embed + direct link + QR codes</li>
+            <li>Post-use survey measuring clarity & confidence</li>
+            <li>Advising office actively maintains content via CMS</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- PARTNERS -->
+    <section class="section animate-in delay-6">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon card-icon--secondary">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+          </div>
+          <div class="card-title-group">
+            <h2 class="card-title">PARTNERS</h2>
+            <p class="card-subtitle">Stakeholders and collaborators</p>
+          </div>
+        </div>
+        <div class="partner-list">
+          <span class="partner-chip">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Gies Advisor (content)
+          </span>
+          <span class="partner-chip">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            Peer Mentors (UX)
+          </span>
+          <span class="partner-chip">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg>
+            Gies IT / Canvas (deploy & own)
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footnote">
+      <p>Purpose Project Proposal &nbsp;|&nbsp; BUS 401 &nbsp;|&nbsp; Rian Patel &nbsp;|&nbsp; Gies College of Business, UIUC</p>
+    </footer>
+  </main>
+
+  <script>
+    // Theme Toggle
+    const themeToggle = document.getElementById('themeToggle');
+    const root = document.documentElement;
+
+    function getInitialTheme() {
+      const saved = localStorage.getItem('theme');
+      if (saved) return saved;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(theme) {
+      if (theme === 'dark') {
+        root.setAttribute('data-theme', 'dark');
+      } else {
+        root.removeAttribute('data-theme');
+      }
+      localStorage.setItem('theme', theme);
+    }
+
+    // Initialize
+    applyTheme(getInitialTheme());
+
+    themeToggle.addEventListener('click', () => {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      applyTheme(isDark ? 'light' : 'dark');
+    });
+
+    // Expandable Cards
+    document.querySelectorAll('.card-expandable').forEach(card => {
+      const btn = card.querySelector('.expand-btn');
+      const content = card.querySelector('.card-content');
+      if (!btn || !content) return;
+
+      // Check if initially open (has inline style showing content)
+      const isInitiallyOpen = content.style.maxHeight === '2000px' || content.style.opacity === '1';
+      if (isInitiallyOpen) {
+        card.classList.add('open');
+        btn.setAttribute('aria-expanded', 'true');
+      }
+
+      btn.addEventListener('click', () => {
+        const isOpen = card.classList.toggle('open');
+        btn.setAttribute('aria-expanded', isOpen);
+      });
+    });
+
+    // Intersection Observer for scroll animations
+    const observerOptions = {
+      root: null,
+      rootMargin: '0px 0px -10% 0px',
+      threshold: 0.1
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.style.animationPlayState = 'running';
+          observer.unobserve(entry.target);
+        }
+      });
+    }, observerOptions);
+
+    document.querySelectorAll('.animate-in').forEach(el => {
+      el.style.animationPlayState = 'paused';
+      observer.observe(el);
+    });
+
+    // Respect reduced motion
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.querySelectorAll('.animate-in').forEach(el => {
+        el.style.animation = 'none';
+        el.style.opacity = '1';
+      });
+    }
+  </script>
+</body>
+</html>
